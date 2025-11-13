@@ -4,28 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Construction Project Tracker</title>
-    <!-- Tailwind CSS CDN -->
+    <!-- Load Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
-    <!-- Font Awesome CDN -->
+    <!-- Load Poppins Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Load Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <!-- SheetJS (xlsx) CDN for Excel -->
-    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
-    
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap');
-        
-        /* Custom Tailwind Configuration */
+    <!-- Load Chart.js for the Dashboard -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <!-- Load SheetJS for Excel I/O -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+    <!-- Tailwind Configuration Override -->
+    <script>
         tailwind.config = {
             theme: {
                 extend: {
                     colors: {
-                        primary: '#00A389', /* Teal */
-                        accent: '#FFD700', /* Gold/Yellow */
-                        bg: '#F3F4F6', /* Lighter background */
-                        card: '#FFFFFF',
-                        text: '#1F2937', /* Darker text for contrast */
+                        'primary': '#00A389', // Main Brand Color
+                        'accent': '#FFD700', // Gold/Accent Color
+                        'danger': '#EF4444',
+                        'warning': '#F59E0B',
+                        'info': '#3B82F6',
+                        'success': '#10B981',
                     },
                     fontFamily: {
                         sans: ['Poppins', 'sans-serif'],
@@ -33,1174 +34,1304 @@
                 }
             }
         }
-
-        /* Utility Styles for Enhanced Visuals */
-        .card {
-            background-color: theme('colors.card');
-            color: theme('colors.text');
-            border-radius: 1rem; /* rounded-xl */
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06); /* strong shadow */
-            transition: transform 0.3s, box-shadow 0.3s;
-            border: 1px solid #E5E7EB; /* Subtle border */
+    </script>
+    <style>
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
         }
-        .card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
         }
-        .tab-button {
-            transition: color 0.2s, border-bottom 0.2s;
+        ::-webkit-scrollbar-thumb {
+            background: #00A389;
+            border-radius: 4px;
         }
-        .tab-button.active {
-            border-bottom: 4px solid theme('colors.primary');
-            color: theme('colors.primary');
-            font-weight: 700;
-        }
-        .btn-shadow {
-            box-shadow: 0 4px 0 0 theme('colors.primary');
-            transition: transform 0.1s, box-shadow 0.1s;
-        }
-        .btn-shadow:active {
-            transform: translateY(2px);
-            box-shadow: 0 2px 0 0 theme('colors.primary');
+        ::-webkit-scrollbar-thumb:hover {
+            background: #008f79;
         }
         
-        /* Drag and Drop Styles */
-        .task-draggable {
-            cursor: grab;
-            transition: opacity 0.3s;
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s;
         }
-        .task-draggable:active {
-            cursor: grabbing;
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
         }
+        
+        /* Drag-and-drop styles */
         .dragging {
             opacity: 0.4;
+            transform: scale(0.98);
         }
         .drag-over {
-            border-bottom: 4px solid #FFD700; /* Gold highlight for drag target */
+            border: 2px dashed #FFD700 !important;
+            background-color: #fff9e6 !important;
         }
     </style>
 </head>
+<body class="bg-gray-100 min-h-screen font-sans">
 
-<body class="bg-bg font-sans text-text min-h-screen pb-20">
-
-    <!-- Header & Navigation -->
-    <header class="bg-white shadow-lg sticky top-0 z-50">
-        <div class="container mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center">
-            <h1 class="text-3xl font-extrabold text-primary mb-3 md:mb-0">
-                Raj Project Tracker 🧱
-            </h1>
-
-            <!-- Actions: Search, Import/Export -->
-            <div class="flex items-center space-x-3 w-full md:w-auto">
-                <input type="text" id="task-search" placeholder="Search tasks..." class="px-4 py-2 border border-gray-300 rounded-xl w-full md:w-64 focus:ring-primary focus:border-primary transition duration-150 shadow-sm">
-                
-                <!-- Import Excel Button (Gold accent) -->
-                <button onclick="document.getElementById('import-modal').classList.remove('hidden')" class="bg-accent text-text font-bold py-2.5 px-4 rounded-xl flex items-center shadow-lg hover:shadow-xl transition duration-150 hover:scale-[1.02] active:scale-100" title="Import Excel">
-                    <i class="fas fa-file-import mr-2"></i> 📥 Import Excel
-                </button>
-                <!-- Export Excel Button (Primary color) -->
-                <button onclick="app.exportToExcel()" class="bg-primary hover:bg-opacity-90 text-white font-bold py-2.5 px-4 rounded-xl flex items-center shadow-lg hover:shadow-xl transition duration-150 hover:scale-[1.02] active:scale-100" title="Export Excel">
-                    <i class="fas fa-file-export mr-2"></i> 📤 Export Excel
-                </button>
-            </div>
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-white/75 backdrop-blur-sm flex items-center justify-center z-[100] transition-opacity duration-300 hidden">
+        <div class="flex items-center space-x-2 text-primary">
+            <i class="fas fa-spinner fa-spin text-3xl"></i>
+            <span class="text-lg font-semibold">Loading...</span>
         </div>
+    </div>
 
-        <!-- Tab Navigation -->
-        <nav class="bg-white border-t border-gray-200">
-            <div class="container mx-auto px-4 flex justify-around md:justify-start space-x-0 md:space-x-8">
-                <button class="tab-button py-3 px-4 text-gray-600 hover:text-primary transition duration-150 active" data-tab="dashboard">
-                    <i class="fas fa-chart-line mr-1"></i> Dashboard
-                </button>
-                <button class="tab-button py-3 px-4 text-gray-600 hover:text-primary transition duration-150" data-tab="task-manager">
-                    <i class="fas fa-tasks mr-1"></i> Task Manager
-                </button>
-                <button class="tab-button py-3 px-4 text-gray-600 hover:text-primary transition duration-150" data-tab="today-planner">
-                    <i class="fas fa-calendar-check mr-1"></i> Today's Plan
-                </button>
+    <!-- Main Header -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-wrap md:flex-nowrap items-center justify-between">
+                <div class="flex items-center space-x-3 mb-4 md:mb-0">
+                    <i class="fas fa-hammer text-primary text-3xl"></i>
+                    <h1 class="text-3xl font-bold text-gray-800">Construction Project Tracker 🧱</h1>
+                </div>
+
+                <!-- Search and Action Buttons -->
+                <div class="flex items-center space-x-3 w-full md:w-auto">
+                    <!-- Search Bar -->
+                    <div class="relative flex-grow">
+                        <input type="text" id="global-search" placeholder="Search tasks..." 
+                               class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition duration-150">
+                        <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                    <!-- Import/Export Buttons -->
+                    <button id="import-excel-btn" class="bg-primary text-white p-2 rounded-lg hover:bg-opacity-90 transition duration-150 shadow-md flex items-center text-sm">
+                        <i class="fas fa-file-import mr-1"></i> <span class="hidden sm:inline">Import</span>
+                    </button>
+                    <button id="export-excel-btn" class="bg-gray-700 text-white p-2 rounded-lg hover:bg-gray-800 transition duration-150 shadow-md flex items-center text-sm">
+                        <i class="fas fa-file-export mr-1"></i> <span class="hidden sm:inline">Export</span>
+                    </button>
+                </div>
             </div>
-        </nav>
+
+            <!-- Tab Navigation -->
+            <nav class="mt-4 border-t border-gray-200 pt-3">
+                <div class="flex space-x-4 overflow-x-auto whitespace-nowrap">
+                    <button data-tab="dashboard" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg transition duration-150 hover:bg-gray-100 text-primary border-b-2 border-primary">
+                        <i class="fas fa-chart-line mr-1"></i> Dashboard
+                    </button>
+                    <button data-tab="task-manager" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg transition duration-150 hover:bg-gray-100 text-gray-500">
+                        <i class="fas fa-tasks mr-1"></i> Task Manager
+                    </button>
+                    <button data-tab="today-planner" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg transition duration-150 hover:bg-gray-100 text-gray-500">
+                        <i class="fas fa-calendar-check mr-1"></i> Today's Plan
+                    </button>
+                </div>
+            </nav>
+        </div>
     </header>
 
     <!-- Main Content Area -->
-    <main class="container mx-auto px-4 py-8">
-
-        <!-- 1. Dashboard Module -->
-        <section id="dashboard" class="tab-content">
-            <h2 class="text-3xl font-extrabold mb-8 text-text border-b-4 border-accent pb-2">Project Overview</h2>
-            <div id="stats-summary" class="grid grid-cols-2 md:grid-cols-5 gap-6 mb-10">
-                <!-- Summary Cards will be inserted here by JS -->
-            </div>
-            
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="card p-6 lg:col-span-2">
-                    <h3 class="text-xl font-bold mb-4 border-b pb-2 text-primary">Task Status Breakdown</h3>
-                    <div class="h-96">
-                        <canvas id="taskChart"></canvas>
-                    </div>
-                </div>
-                <div class="card p-6">
-                    <h3 class="text-xl font-bold mb-4 border-b pb-2 text-primary">Working Day Info</h3>
-                    <p class="text-lg font-medium mb-2">Effective Hours: <span id="effective-working-hours" class="text-green-600 font-extrabold">8.0 hrs</span></p>
-                    <ul class="text-sm space-y-1 text-gray-600">
-                        <li><i class="fas fa-sun text-yellow-500 mr-2"></i> Start: <span id="display-start-time">9:00 AM</span></li>
-                        <li><i class="fas fa-utensils text-red-500 mr-2"></i> Lunch: 1:00 PM - 2:00 PM</li>
-                        <li><i class="fas fa-moon text-indigo-500 mr-2"></i> End: <span id="display-end-time">5:00 PM</span></li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-
-        <!-- 2. Task Manager Module -->
-        <section id="task-manager" class="tab-content hidden">
-            <h2 class="text-3xl font-extrabold mb-8 text-text border-b-4 border-accent pb-2">All Project Tasks</h2>
-
-            <!-- Task Filters -->
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 card p-5">
-                <select id="filter-category" onchange="app.renderTasks()" class="px-4 py-2 border rounded-xl shadow-inner focus:ring-primary focus:border-primary">
-                    <option value="">All Categories</option>
-                    <option value="Site Work">Site Work</option>
-                    <option value="Tender">Tender</option>
-                    <option value="Cost">Cost</option>
-                    <option value="Drawings">Drawings</option>
-                    <option value="General">General</option>
-                </select>
-                <select id="filter-status" onchange="app.renderTasks()" class="px-4 py-2 border rounded-xl shadow-inner focus:ring-primary focus:border-primary">
-                    <option value="">All Statuses</option>
-                    <option value="Pending">Pending</option>
-                    <option value="In Progress">In Progress</option>
-                    <option value="Done">Done</option>
-                </select>
-                <select id="filter-priority" onchange="app.renderTasks()" class="px-4 py-2 border rounded-xl shadow-inner focus:ring-primary focus:border-primary">
-                    <option value="">All Priorities</option>
-                    <option value="Low">Low</option>
-                    <option value="Medium">Medium</option>
-                    <option value="High">High</option>
-                </select>
-                <input type="text" id="filter-assigned" oninput="app.renderTasks()" placeholder="Filter by Assigned Person" class="px-4 py-2 border rounded-xl shadow-inner focus:ring-primary focus:border-primary">
-            </div>
-
-            <!-- Task List -->
-            <div id="task-list" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-                <!-- Task Cards will be inserted here by JS -->
-            </div>
-        </section>
-
-        <!-- 3. Today's Work Planner -->
-        <section id="today-planner" class="tab-content hidden">
-            <h2 class="text-3xl font-extrabold mb-8 text-text border-b-4 border-accent pb-2">Today's Plan</h2>
-            
-            <!-- Working Hour Configuration -->
-            <div class="card p-6 mb-6 border-l-4 border-accent">
-                <h3 class="text-2xl font-bold mb-4 text-accent">Adjust Working Hours</h3>
-                <div class="flex flex-wrap items-center space-y-4 md:space-y-0 md:space-x-8">
-                    <label class="block">
-                        <span class="text-gray-700 font-medium">Start Time</span>
-                        <input type="time" id="work-start-time" onchange="app.updateWorkingHours()" required class="mt-1 block w-32 rounded-xl border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-3 text-lg">
-                    </label>
-                    <label class="block">
-                        <span class="text-gray-700 font-medium">End Time</span>
-                        <input type="time" id="work-end-time" onchange="app.updateWorkingHours()" required class="mt-1 block w-32 rounded-xl border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-3 text-lg">
-                    </label>
-                    <div class="mt-2 md:mt-0">
-                        <p class="font-bold text-lg text-primary">Effective Hours: <span id="config-effective-hours">8.0 hrs</span></p>
-                        <p class="text-sm text-gray-600 italic">Lunch break 1:00 PM - 2:00 PM is auto-excluded.</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Plan Summary and Actions -->
-            <div class="card p-6 mb-6 border-l-4 border-primary">
-                <h3 class="text-2xl font-bold mb-4 text-primary">Daily Schedule Summary</h3>
-                <div id="plan-summary" class="mb-4">
-                    <!-- Progress bar and hour summary will be here -->
-                </div>
-                <div class="flex flex-wrap gap-3">
-                    <button onclick="app.clearTodayPlan()" class="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg flex items-center shadow-md transition duration-150">
-                        <i class="fas fa-trash mr-2"></i> Clear Today's Plan
-                    </button>
-                    <button onclick="app.exportTodaySchedule()" class="bg-gray-700 hover:bg-gray-800 text-white font-semibold py-2 px-4 rounded-lg flex items-center shadow-md transition duration-150">
-                        <i class="fas fa-print mr-2"></i> Print Today's Schedule
-                    </button>
-                    <button onclick="app.copyPlanToTomorrow()" class="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg flex items-center shadow-md transition duration-150">
-                        <i class="fas fa-copy mr-2"></i> Copy Plan to Tomorrow
-                    </button>
-                </div>
-            </div>
-
-            <!-- Today's Task List (Draggable Container) -->
-            <div id="today-task-list" class="space-y-4">
-                <!-- Today's allocated tasks will be here -->
-            </div>
-
-            <!-- Warning Box -->
-            <div id="hours-warning" class="hidden mt-6 p-4 rounded-xl bg-red-100 border border-red-400 text-red-800 font-bold shadow-md">
-                <i class="fas fa-exclamation-triangle mr-2"></i> WARNING: Total allocated time **exceeds** effective working hours!
-            </div>
-        </section>
-
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div id="app-content">
+            <!-- Content for each tab will be dynamically injected here -->
+        </div>
     </main>
 
     <!-- Floating Add Task Button -->
-    <button onclick="app.openTaskModal()" class="fixed bottom-6 right-6 p-5 bg-accent text-text rounded-full shadow-2xl hover:bg-yellow-500 transition duration-300 z-50 transform hover:scale-110">
-        <i class="fas fa-plus text-3xl font-extrabold"></i>
+    <button id="add-task-float-btn" 
+            class="fixed bottom-6 right-6 bg-primary text-white p-4 rounded-full shadow-lg hover:bg-opacity-90 transition duration-300 z-40 text-xl">
+        <i class="fas fa-plus"></i>
     </button>
 
-    <!-- Modal for Add/Edit Task -->
-    <div id="task-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-[100] p-4">
-        <div class="bg-card w-full max-w-lg p-8 rounded-2xl shadow-2xl m-4 transform scale-100 transition-transform duration-300">
-            <h3 id="modal-title" class="text-3xl font-bold mb-6 text-primary border-b pb-2">Add New Task</h3>
-            <form id="task-form" onsubmit="event.preventDefault(); app.saveTask()">
-                <input type="hidden" id="task-id">
-                
-                <div class="space-y-4">
-                    <label class="block">
-                        <span class="text-gray-700 font-medium">Task Name</span>
-                        <input type="text" id="task-name" required class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-3">
-                    </label>
+    <!-- Modals -->
 
-                    <label class="block">
-                        <span class="text-gray-700 font-medium">Description</span>
-                        <textarea id="task-description" rows="3" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-3"></textarea>
-                    </label>
+    <!-- Task CRUD Modal -->
+    <div id="task-modal" class="modal-backdrop hidden fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <!-- Added max-h-[90vh] and overflow-y-auto for mobile responsiveness -->
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg card-shadow max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <h2 id="task-modal-title" class="text-2xl font-semibold text-gray-800 border-b pb-3 mb-4">Add New Task</h2>
+                <form id="task-form">
+                    <input type="hidden" id="task-id">
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="sm:col-span-2">
+                            <label for="task-name" class="block text-sm font-medium text-gray-700 mb-1">Task Name</label>
+                            <input type="text" id="task-name" required class="w-full border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                        </div>
+                        
+                        <div class="sm:col-span-2">
+                            <label for="task-description" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                            <textarea id="task-description" rows="2" class="w-full border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary"></textarea>
+                        </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <label class="block">
-                            <span class="text-gray-700 font-medium">Category</span>
-                            <select id="task-category" required class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-3">
-                                <option value="Site Work">Site Work</option>
+                        <div>
+                            <label for="task-category" class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                            <select id="task-category" required class="w-full border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                                <!-- UPDATED CATEGORIES -->
+                                <option value="Interior">Interior</option>
+                                <option value="Civil & Structure">Civil & Structure</option>
+                                <option value="Electrical">Electrical</option>
+                                <option value="HVAC">HVAC</option>
+                                <option value="Plumbing">Plumbing</option>
+                                <option value="Firefighting">Firefighting</option>
                                 <option value="Tender">Tender</option>
-                                <option value="Cost">Cost</option>
                                 <option value="Drawings">Drawings</option>
-                                <option value="General">General</option>
+                                <option value="Cost">Cost</option>
+                                <option value="Facade">Facade</option>
                             </select>
-                        </label>
-                        <label class="block">
-                            <span class="text-gray-700 font-medium">Priority</span>
-                            <select id="task-priority" required class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-3">
-                                <option value="Low">Low</option>
-                                <option value="Medium">Medium</option>
+                        </div>
+                        
+                        <div>
+                            <label for="task-priority" class="block text-sm font-medium text-gray-700 mb-1">Priority</label>
+                            <select id="task-priority" required class="w-full border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
                                 <option value="High">High</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="Low">Low</option>
                             </select>
-                        </label>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <label class="block">
-                            <span class="text-gray-700 font-medium">Start Date</span>
-                            <input type="date" id="task-start-date" required class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-3">
-                        </label>
-                        <label class="block">
-                            <span class="text-gray-700 font-medium">End Date</span>
-                            <input type="date" id="task-end-date" required class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-3">
-                        </label>
-                    </div>
-
-                    <label class="block">
-                        <span class="text-gray-700 font-medium">Status</span>
-                        <select id="task-status" required class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-3">
-                            <option value="Pending">Pending</option>
-                            <option value="In Progress">In Progress</option>
-                            <option value="Done">Done</option>
-                        </select>
-                    </label>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <label class="block">
-                            <span class="text-gray-700 font-medium">Floor / Location</span>
-                            <input type="text" id="task-location" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-3">
-                        </label>
-                        <label class="block">
-                            <span class="text-gray-700 font-medium">Assigned Person</span>
-                            <input type="text" id="task-assigned" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-3">
-                        </label>
-                    </div>
-                </div>
-
-                <div id="date-validation-message" class="text-red-500 mt-4 font-bold hidden">
-                    <i class="fas fa-exclamation-circle mr-1"></i> End Date must be after or same as Start Date.
-                </div>
-
-                <div class="flex justify-end space-x-3 mt-6">
-                    <button type="button" onclick="app.closeTaskModal()" class="px-5 py-2 text-gray-700 bg-gray-200 rounded-xl hover:bg-gray-300 transition duration-150 font-medium">Cancel</button>
-                    <button type="submit" class="px-5 py-2 bg-primary text-white font-semibold rounded-xl hover:bg-opacity-90 shadow-md transition duration-150">Save Task</button>
-                </div>
-            </form>
-        </div>
-    </div>
-    
-    <!-- Modal for Today's Work Allocation / Edit Time -->
-    <div id="today-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-[100] p-4">
-        <div class="bg-card w-full max-w-sm p-6 rounded-2xl shadow-2xl m-4">
-            <h3 id="today-modal-title" class="text-2xl font-bold mb-4 text-primary border-b pb-2">Allocate Time</h3>
-            <p id="today-modal-task-name" class="text-gray-600 mb-4 font-medium italic"></p>
-            <form id="today-form" onsubmit="event.preventDefault(); app.processAddToToday()">
-                <input type="hidden" id="today-task-id">
-                <input type="hidden" id="today-is-editing" value="false">
-                
-                <label class="block mb-4">
-                    <span class="text-gray-700 font-medium">Allocated Time (Minutes, e.g., 90)</span>
-                    <input type="number" id="allocated-time" min="30" step="1" required class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-3">
-                </label>
-
-                <div class="flex justify-end space-x-3">
-                    <button type="button" onclick="document.getElementById('today-modal').classList.add('hidden')" class="px-4 py-2 text-gray-700 bg-gray-200 rounded-xl hover:bg-gray-300 transition duration-150 font-medium">Cancel</button>
-                    <button type="submit" id="today-submit-button" class="px-4 py-2 bg-primary text-white font-semibold rounded-xl hover:bg-opacity-90 shadow-md transition duration-150">Add to Plan</button>
-                </div>
-            </form>
-        </div>
-    </div>
-    
-    <!-- Modal for Excel Import -->
-    <div id="import-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-[100] p-4">
-        <div class="bg-card w-full max-w-sm p-6 rounded-2xl shadow-2xl m-4">
-            <h3 class="text-2xl font-bold mb-4 text-primary border-b pb-2">Import Tasks from Excel</h3>
-            <p class="text-gray-600 mb-4">Select an XLSX file. Columns must match task fields.</p>
-            <form onsubmit="event.preventDefault(); app.importFromExcel()">
-                <label class="block mb-4">
-                    <span class="text-gray-700 font-medium">Select File (.xlsx)</span>
-                    <input type="file" id="excel-file-input" accept=".xlsx, .xls" required class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-3">
-                </label>
-
-                <div class="flex justify-end space-x-3">
-                    <button type="button" onclick="document.getElementById('import-modal').classList.add('hidden')" class="px-4 py-2 text-gray-700 bg-gray-200 rounded-xl hover:bg-gray-300 transition duration-150 font-medium">Cancel</button>
-                    <button type="submit" class="px-4 py-2 bg-primary text-white font-semibold rounded-xl hover:bg-opacity-90 shadow-md transition duration-150">Import Data</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <script>
-        const app = {
-            tasks: [],
-            todayTasks: [],
-            taskChart: null,
-            // Flexible Working Hours Configuration (HH:MM 24-hour format)
-            workingDayStart: "09:00",
-            workingDayEnd: "17:00",
-            MAX_WORKING_HOURS: 8, // Default, will be calculated dynamically
-            
-            // Fixed Lunch Time (Minutes since midnight)
-            LUNCH_START_MINS: 780, // 1:00 PM
-            LUNCH_END_MINS: 840,   // 2:00 PM
-            LUNCH_DURATION_MINS: 60,
-
-            // --- 5. Local Storage & Initialization ---
-            loadData() {
-                try {
-                    const storedTasks = localStorage.getItem('rajProjectTrackerTasks');
-                    const storedTodayTasks = localStorage.getItem('rajProjectTrackerTodayTasks');
-                    const storedConfig = localStorage.getItem('rajProjectTrackerConfig');
-
-                    this.tasks = storedTasks ? JSON.parse(storedTasks) : [];
-                    this.todayTasks = storedTodayTasks ? JSON.parse(storedTodayTasks) : [];
-                    
-                    if (storedConfig) {
-                        const config = JSON.parse(storedConfig);
-                        this.workingDayStart = config.workingDayStart || "09:00";
-                        this.workingDayEnd = config.workingDayEnd || "17:00";
-                    }
-                } catch (e) {
-                    console.error("Error loading data from localStorage:", e);
-                    this.tasks = [];
-                    this.todayTasks = [];
-                }
-            },
-
-            saveData() {
-                try {
-                    localStorage.setItem('rajProjectTrackerTasks', JSON.stringify(this.tasks));
-                    localStorage.setItem('rajProjectTrackerTodayTasks', JSON.stringify(this.todayTasks));
-                    localStorage.setItem('rajProjectTrackerConfig', JSON.stringify({
-                        workingDayStart: this.workingDayStart,
-                        workingDayEnd: this.workingDayEnd
-                    }));
-                    this.renderAll();
-                } catch (e) {
-                    console.error("Error saving data to localStorage:", e);
-                }
-            },
-
-            // --- General Helpers ---
-            timeToMinutes(time) {
-                const [h, m] = time.split(':').map(Number);
-                return h * 60 + m;
-            },
-
-            minutesToTime(minutes) {
-                const h = Math.floor(minutes / 60);
-                const m = minutes % 60;
-                const pad = (n) => String(n).padStart(2, '0');
-                
-                // Convert 24hr to 12hr format with AM/PM
-                const hour12 = h % 12 || 12; 
-                const ampm = h < 12 || h === 24 ? 'AM' : 'PM';
-                return `${pad(hour12)}:${pad(m)} ${ampm}`;
-            },
-
-            hoursToHoursMinutesDisplay(hours) {
-                const totalMinutes = hours * 60;
-                const h = Math.floor(totalMinutes / 60);
-                const m = Math.round(totalMinutes % 60); 
-                
-                let parts = [];
-                if (h > 0) parts.push(`${h} hr${h > 1 ? 's' : ''}`);
-                if (m > 0) parts.push(`${m} min${m > 1 ? 's' : ''}`);
-                
-                return parts.length > 0 ? parts.join(' ') : '0 mins';
-            },
-
-            // --- UI & Routing ---
-            initUI() {
-                document.querySelectorAll('.tab-button').forEach(button => {
-                    button.addEventListener('click', (e) => this.switchTab(e.target.dataset.tab));
-                });
-                
-                // Close modals on backdrop click
-                document.getElementById('task-modal').addEventListener('click', (e) => {
-                    if (e.target.id === 'task-modal') this.closeTaskModal();
-                });
-                document.getElementById('today-modal').addEventListener('click', (e) => {
-                    if (e.target.id === 'today-modal') document.getElementById('today-modal').classList.add('hidden');
-                });
-                document.getElementById('import-modal').addEventListener('click', (e) => {
-                    if (e.target.id === 'import-modal') document.getElementById('import-modal').classList.add('hidden');
-                });
-                
-                // Set up search filtering
-                document.getElementById('task-search').addEventListener('input', () => this.renderTasks());
-                
-                // Initialize working hours inputs
-                document.getElementById('work-start-time').value = this.workingDayStart;
-                document.getElementById('work-end-time').value = this.workingDayEnd;
-                
-                this.setupDragAndDrop();
-            },
-
-            switchTab(targetId) {
-                document.querySelectorAll('.tab-content').forEach(content => content.classList.add('hidden'));
-                document.querySelectorAll('.tab-button').forEach(button => button.classList.remove('active'));
-
-                document.getElementById(targetId).classList.remove('hidden');
-                document.querySelector(`.tab-button[data-tab="${targetId}"]`).classList.add('active');
-            },
-
-            renderAll() {
-                this.updateWorkingHoursDisplay();
-                this.renderDashboard();
-                this.renderTasks();
-                this.renderTodayPlan();
-            },
-            
-            // --- 3. Today's Work Planner - Working Hours Configuration ---
-            updateWorkingHoursDisplay() {
-                const startMins = this.timeToMinutes(this.workingDayStart);
-                const endMins = this.timeToMinutes(this.workingDayEnd);
-                
-                let totalMins = endMins - startMins;
-
-                // Adjust for fixed 1 PM - 2 PM lunch break
-                const lunchDuration = (startMins < this.LUNCH_END_MINS && endMins > this.LUNCH_START_MINS) 
-                    ? this.LUNCH_DURATION_MINS : 0;
-                
-                const effectiveMins = Math.max(0, totalMins - lunchDuration);
-                this.MAX_WORKING_HOURS = effectiveMins / 60;
-
-                // Update Dashboard Info Card
-                document.getElementById('display-start-time').textContent = this.minutesToTime(startMins);
-                document.getElementById('display-end-time').textContent = this.minutesToTime(endMins);
-                document.getElementById('effective-working-hours').textContent = `${(this.MAX_WORKING_HOURS).toFixed(1)} hrs`;
-                
-                // Update Planner Config Card
-                document.getElementById('config-effective-hours').textContent = `${(this.MAX_WORKING_HOURS).toFixed(1)} hrs`;
-            },
-
-            updateWorkingHours() {
-                const startInput = document.getElementById('work-start-time');
-                const endInput = document.getElementById('work-end-time');
-                
-                this.workingDayStart = startInput.value;
-                this.workingDayEnd = endInput.value;
-                
-                // Basic validation
-                if (this.timeToMinutes(this.workingDayStart) >= this.timeToMinutes(this.workingDayEnd)) {
-                    alert("Working end time must be after start time.");
-                    // Revert to old values or reset input
-                    this.workingDayStart = "09:00";
-                    this.workingDayEnd = "17:00";
-                    startInput.value = this.workingDayStart;
-                    endInput.value = this.workingDayEnd;
-                }
-                
-                this.saveData(); // Saves config and triggers renderAll
-            },
-
-            // --- 1. Dashboard Module (unchanged) ---
-            calculateStats() {
-                const stats = {
-                    total: this.tasks.length,
-                    pending: this.tasks.filter(t => t.status === 'Pending').length,
-                    inProgress: this.tasks.filter(t => t.status === 'In Progress').length,
-                    completed: this.tasks.filter(t => t.status === 'Done').length,
-                    todayHours: this.todayTasks.reduce((sum, t) => sum + t.allocatedTime, 0),
-                    categoryCounts: {
-                        'Site Work': 0, 'Tender': 0, 'Cost': 0, 'Drawings': 0, 'General': 0
-                    }
-                };
-                this.tasks.forEach(t => {
-                    if (stats.categoryCounts[t.category] !== undefined) {
-                        stats.categoryCounts[t.category]++;
-                    }
-                });
-                return stats;
-            },
-
-            renderDashboard() {
-                const stats = this.calculateStats();
-                const container = document.getElementById('stats-summary');
-                container.innerHTML = `
-                    ${this.createStatCard('Total Tasks', stats.total, 'fas fa-tasks', 'bg-indigo-500', 'text-indigo-100')}
-                    ${this.createStatCard('Pending', stats.pending, 'fas fa-clock', 'bg-yellow-500', 'text-yellow-100')}
-                    ${this.createStatCard('In Progress', stats.inProgress, 'fas fa-sync-alt', 'bg-primary', 'text-green-100')}
-                    ${this.createStatCard('Completed', stats.completed, 'fas fa-check-circle', 'bg-green-500', 'text-green-100')}
-                    ${this.createStatCard('Planned Hrs', this.hoursToHoursMinutesDisplay(stats.todayHours), 'fas fa-business-time', 'bg-red-500', 'text-red-100')}
-                `;
-                this.renderChart(stats);
-            },
-
-            createStatCard(title, value, iconClass, bgColorClass, iconColorClass) {
-                return `
-                    <div class="card p-5 text-center ${bgColorClass} shadow-xl border-b-4 border-gray-100">
-                        <i class="${iconClass} text-3xl ${iconColorClass} mb-2"></i>
-                        <div class="text-2xl lg:text-4xl font-extrabold text-white leading-snug">${value}</div>
-                        <div class="text-sm lg:text-base font-semibold text-white/90">${title}</div>
-                    </div>
-                `;
-            },
-
-            renderChart(stats) {
-                const ctx = document.getElementById('taskChart').getContext('2d');
-                if (this.taskChart) { this.taskChart.destroy(); }
-                const categoryLabels = Object.keys(stats.categoryCounts);
-                const categoryData = Object.values(stats.categoryCounts);
-                const categoryColors = ['#00A389', '#FFD700', '#EF4444', '#3B82F6', '#6B7280']; 
-                const categoryHoverColors = ['#008975', '#EAC000', '#DC2626', '#2563EB', '#4B5563'];
-
-                this.taskChart = new Chart(ctx, {
-                    type: 'doughnut',
-                    data: {
-                        labels: categoryLabels,
-                        datasets: [{
-                            label: 'Tasks by Category',
-                            data: categoryData,
-                            backgroundColor: categoryColors,
-                            hoverBackgroundColor: categoryHoverColors,
-                            borderWidth: 1,
-                            borderColor: '#FFFFFF',
-                            hoverOffset: 15,
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        cutout: '70%', 
-                        plugins: {
-                            legend: { position: 'right', labels: { font: { family: 'Poppins', size: 14 } } },
-                            title: { display: false }
-                        }
-                    }
-                });
-            },
-
-            // --- 2. Task Manager Module (CRUD - mostly unchanged) ---
-            renderTasks() {
-                const listContainer = document.getElementById('task-list');
-                const search = document.getElementById('task-search').value.toLowerCase();
-                const filterCategory = document.getElementById('filter-category').value;
-                const filterStatus = document.getElementById('filter-status').value;
-                const filterPriority = document.getElementById('filter-priority').value;
-                const filterAssigned = document.getElementById('filter-assigned').value.toLowerCase();
-                
-                const getStatusStyle = (status) => {
-                    switch (status) {
-                        case 'Pending': return 'bg-yellow-100 text-yellow-800 border-yellow-500';
-                        case 'In Progress': return 'bg-primary/20 text-primary border-primary';
-                        case 'Done': return 'bg-green-100 text-green-800 border-green-500';
-                        default: return 'bg-gray-100 text-gray-800 border-gray-500';
-                    }
-                };
-
-                const getPriorityBarColor = (priority) => {
-                    switch (priority) {
-                        case 'High': return 'bg-red-500';
-                        case 'Medium': return 'bg-yellow-500';
-                        case 'Low': return 'bg-green-500';
-                        default: return 'bg-gray-400';
-                    }
-                };
-                
-                const filteredTasks = this.tasks.filter(t => {
-                    const matchesSearch = t.name.toLowerCase().includes(search) || 
-                                          t.description.toLowerCase().includes(search) ||
-                                          t.location.toLowerCase().includes(search);
-                    const matchesCategory = filterCategory === '' || t.category === filterCategory;
-                    const matchesStatus = filterStatus === '' || t.status === filterStatus;
-                    const matchesPriority = filterPriority === '' || t.priority === filterPriority;
-                    const matchesAssigned = filterAssigned === '' || t.assignedPerson.toLowerCase().includes(filterAssigned);
-                    
-                    return matchesSearch && matchesCategory && matchesStatus && matchesPriority && matchesAssigned;
-                });
-
-                listContainer.innerHTML = filteredTasks.map(task => {
-                    const isToday = this.todayTasks.some(tt => tt.taskId === task.id);
-                    const todayButtonClass = isToday ? 'bg-gray-300 text-gray-600 cursor-not-allowed' : 'bg-accent hover:bg-yellow-500 text-text font-bold';
-                    const todayButtonDisabled = isToday ? 'disabled' : '';
-                    const priorityBar = getPriorityBarColor(task.priority);
-
-                    return `
-                        <div class="card flex shadow-lg overflow-hidden">
-                            <div class="w-2 ${priorityBar}"></div>
-                            <div class="p-5 flex flex-col justify-between flex-1">
-                                <div>
-                                    <div class="flex justify-between items-start mb-2">
-                                        <h4 class="text-xl font-bold text-gray-800">${task.name}</h4>
-                                        <span class="px-3 py-1 text-xs font-semibold rounded-full border ${getStatusStyle(task.status)}">${task.status}</span>
-                                    </div>
-                                    <p class="text-sm text-gray-600 mb-3 line-clamp-2">${task.description}</p>
-                                    
-                                    <div class="grid grid-cols-2 text-xs gap-y-1 mb-4">
-                                        <p><i class="fas fa-layer-group text-primary/70 mr-1"></i> <span class="font-medium">Category:</span> ${task.category}</p>
-                                        <p><i class="fas fa-map-marker-alt text-red-500 mr-1"></i> <span class="font-medium">Location:</span> ${task.location}</p>
-                                        <p><i class="fas fa-user-tag text-blue-500 mr-1"></i> <span class="font-medium">Assigned:</span> ${task.assignedPerson}</p>
-                                        <p><i class="fas fa-calendar-alt text-yellow-600 mr-1"></i> <span class="font-medium">Due:</span> ${task.endDate}</p>
-                                    </div>
-                                </div>
-
-                                <div class="flex flex-wrap gap-2 pt-3 border-t border-gray-200">
-                                    <button onclick="app.openTodayModal('${task.id}', '${task.name}', false)" class="text-sm py-1 px-3 rounded-lg ${todayButtonClass} transition duration-150 shadow-sm" ${todayButtonDisabled}>
-                                        <i class="fas fa-calendar-plus mr-1"></i> ${isToday ? 'Planned' : 'Add to Today'}
-                                    </button>
-                                    <button onclick="app.openTaskModal('${task.id}')" class="text-sm py-1 px-3 rounded-lg bg-blue-500 text-white hover:bg-blue-600 transition duration-150 shadow-sm">
-                                        <i class="fas fa-edit mr-1"></i> Edit
-                                    </button>
-                                    <button onclick="app.deleteTask('${task.id}')" class="text-sm py-1 px-3 rounded-lg bg-red-500 text-white hover:bg-red-600 transition duration-150 shadow-sm">
-                                        <i class="fas fa-trash-alt mr-1"></i> Delete
-                                    </button>
-                                </div>
-                            </div>
                         </div>
-                    `;
-                }).join('') || '<p class="text-gray-500 col-span-full text-center py-8 card mx-4">No tasks match your criteria. Try adjusting your filters or adding a new task!</p>';
-            },
 
-            openTaskModal(taskId = null) {
-                // ... (Task Modal Logic - UNCHANGED)
-                const modal = document.getElementById('task-modal');
-                const title = document.getElementById('modal-title');
-                const form = document.getElementById('task-form');
-                form.reset();
-                document.getElementById('task-id').value = '';
-                document.getElementById('date-validation-message').classList.add('hidden');
-
-                if (taskId) {
-                    const task = this.tasks.find(t => t.id === taskId);
-                    if (task) {
-                        title.textContent = 'Edit Task';
-                        document.getElementById('task-id').value = task.id;
-                        document.getElementById('task-name').value = task.name;
-                        document.getElementById('task-description').value = task.description;
-                        document.getElementById('task-category').value = task.category;
-                        document.getElementById('task-priority').value = task.priority;
-                        document.getElementById('task-start-date').value = task.startDate;
-                        document.getElementById('task-end-date').value = task.endDate;
-                        document.getElementById('task-status').value = task.status;
-                        document.getElementById('task-location').value = task.location;
-                        document.getElementById('task-assigned').value = task.assignedPerson;
-                    }
-                } else {
-                    title.textContent = 'Add New Task';
-                }
-
-                modal.classList.remove('hidden');
-            },
-
-            closeTaskModal() {
-                document.getElementById('task-modal').classList.add('hidden');
-            },
-
-            saveTask() {
-                const id = document.getElementById('task-id').value;
-                const name = document.getElementById('task-name').value;
-                const description = document.getElementById('task-description').value;
-                const category = document.getElementById('task-category').value;
-                const priority = document.getElementById('task-priority').value;
-                const startDate = document.getElementById('task-start-date').value;
-                const endDate = document.getElementById('task-end-date').value;
-                const status = document.getElementById('task-status').value;
-                const location = document.getElementById('task-location').value;
-                const assignedPerson = document.getElementById('task-assigned').value;
-
-                // Validation
-                if (new Date(startDate) > new Date(endDate)) {
-                    document.getElementById('date-validation-message').classList.remove('hidden');
-                    return;
-                }
-
-                const taskData = {
-                    id: id || crypto.randomUUID(),
-                    name, description, category, priority, startDate, endDate, status, location, assignedPerson
-                };
-
-                if (id) {
-                    const index = this.tasks.findIndex(t => t.id === id);
-                    if (index !== -1) {
-                        this.tasks[index] = taskData;
+                        <div>
+                            <label for="task-start-date" class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+                            <input type="date" id="task-start-date" required class="w-full border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                        </div>
                         
-                        // Update todayTasks name/status if the main task was edited
-                        const todayIndex = this.todayTasks.findIndex(tt => tt.taskId === id);
-                        if (todayIndex !== -1) {
-                            this.todayTasks[todayIndex].name = name;
-                            this.todayTasks[todayIndex].status = status;
-                        }
-                    }
-                } else {
-                    this.tasks.push(taskData);
-                }
-                
-                this.closeTaskModal();
-                this.saveData();
-            },
+                        <div>
+                            <label for="task-end-date" class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+                            <input type="date" id="task-end-date" required class="w-full border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                        </div>
 
-            deleteTask(taskId) {
-                if (window.confirm('Are you sure you want to delete this task?')) {
-                    this.tasks = this.tasks.filter(t => t.id !== taskId);
-                    this.todayTasks = this.todayTasks.filter(t => t.taskId !== taskId);
-                    this.saveData();
-                }
-            },
-            
-            // --- 3. Today's Work Planner - Allocation Logic ---
-            allocateTimeSlots() {
-                const workingStartMins = this.timeToMinutes(this.workingDayStart);
-                const workingEndMins = this.timeToMinutes(this.workingDayEnd);
-                
-                let currentTime = workingStartMins;
+                        <div>
+                            <label for="task-status" class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                            <select id="task-status" required class="w-full border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                                <option value="To Do">To Do</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="On Hold">On Hold</option>
+                                <option value="Complete">Complete</option>
+                            </select>
+                        </div>
 
-                this.todayTasks = this.todayTasks.map(task => {
-                    // allocatedTime is stored in hours, convert to minutes for calculation
-                    const durationMins = task.allocatedTime * 60; 
-                    
-                    // 1. Check if we are currently in or before the lunch break window
-                    if (currentTime >= this.LUNCH_START_MINS && currentTime < this.LUNCH_END_MINS) {
-                        currentTime = this.LUNCH_END_MINS; // Skip to 2:00 PM
-                    }
-                    
-                    // 2. Stop scheduling if we've passed the work day end time
-                    if (currentTime >= workingEndMins) {
-                        task.slotStart = this.minutesToTime(workingEndMins);
-                        task.slotEnd = this.minutesToTime(workingEndMins);
-                        task.overallocated = true;
-                        return task;
-                    }
-
-                    let slotStart = currentTime;
-                    let slotEnd = currentTime + durationMins;
-
-                    // 3. Check if the task overlaps the lunch break
-                    if (slotStart < this.LUNCH_START_MINS && slotEnd > this.LUNCH_START_MINS) {
-                        // Task starts before lunch and ends during/after lunch, add lunch duration
-                        slotEnd += this.LUNCH_DURATION_MINS; 
-                    }
-
-                    // 4. Final Slot Assignment
-                    task.slotStart = this.minutesToTime(slotStart);
-                    task.slotEnd = this.minutesToTime(slotEnd);
-                    task.overallocated = slotEnd > workingEndMins; // Mark if the task pushes the end beyond working end time
-                    currentTime = slotEnd; // Update for the next task
-                    
-                    return task;
-                });
-            },
-
-            openTodayModal(taskId, taskName, isEditing) {
-                const modal = document.getElementById('today-modal');
-                const title = document.getElementById('today-modal-title');
-                const submitBtn = document.getElementById('today-submit-button');
-                
-                document.getElementById('today-task-id').value = taskId;
-                document.getElementById('today-modal-task-name').textContent = `Task: ${taskName}`;
-                document.getElementById('today-is-editing').value = isEditing;
-                
-                if (isEditing) {
-                    title.textContent = 'Edit Allocated Time';
-                    submitBtn.textContent = 'Update Time';
-                    // Find existing allocated time (stored in hours), convert to minutes for input
-                    const task = this.todayTasks.find(t => t.taskId === taskId);
-                    if (task) {
-                        document.getElementById('allocated-time').value = task.allocatedTime * 60;
-                    }
-                } else {
-                    title.textContent = 'Allocate Time';
-                    submitBtn.textContent = 'Add to Plan';
-                    document.getElementById('allocated-time').value = '60'; // Default to 60 minutes
-                }
-
-                modal.classList.remove('hidden');
-            },
-
-            processAddToToday() {
-                const taskId = document.getElementById('today-task-id').value;
-                const isEditing = document.getElementById('today-is-editing').value === 'true';
-                const allocatedMinutes = parseInt(document.getElementById('allocated-time').value); 
-                const allocatedTimeInHours = allocatedMinutes / 60; 
-
-                if (isNaN(allocatedMinutes) || allocatedMinutes < 30) { 
-                    alert("Please enter a valid time allocation (30 minutes minimum).");
-                    return;
-                }
-                
-                if (isEditing) {
-                    // Update existing task
-                    const index = this.todayTasks.findIndex(tt => tt.taskId === taskId);
-                    if (index !== -1) {
-                        this.todayTasks[index].allocatedTime = allocatedTimeInHours;
-                    }
-                } else {
-                    // Add new task
-                    const task = this.tasks.find(t => t.id === taskId);
-                    if (task && !this.todayTasks.some(tt => tt.taskId === taskId)) {
-                        this.todayTasks.push({
-                            taskId: taskId,
-                            name: task.name,
-                            status: task.status,
-                            allocatedTime: allocatedTimeInHours,
-                            slotStart: '',
-                            slotEnd: '',
-                            isComplete: false
-                        });
-                    }
-                }
-                
-                document.getElementById('today-modal').classList.add('hidden');
-                this.saveData(); 
-            },
-
-            removeTodayTask(taskId) {
-                if (window.confirm('Are you sure you want to remove this task from today\'s plan?')) {
-                    this.todayTasks = this.todayTasks.filter(t => t.taskId !== taskId);
-                    this.saveData();
-                }
-            },
-            
-            renderTodayPlan() {
-                this.allocateTimeSlots();
-                const listContainer = document.getElementById('today-task-list');
-                const planSummary = document.getElementById('plan-summary');
-                const hoursWarning = document.getElementById('hours-warning');
-                
-                const totalAllocatedHours = this.todayTasks.reduce((sum, t) => sum + t.allocatedTime, 0);
-                const remainingHours = this.MAX_WORKING_HOURS - totalAllocatedHours;
-                const progressPercent = Math.min(100, (totalAllocatedHours / this.MAX_WORKING_HOURS) * 100);
-
-                const effectiveHoursDisplay = `${(this.MAX_WORKING_HOURS).toFixed(1)} hrs`;
-
-                // Progress Bar
-                planSummary.innerHTML = `
-                    <p class="text-xl font-bold mb-3">
-                        Total Allocated: <span class="text-red-600">${this.hoursToHoursMinutesDisplay(totalAllocatedHours)}</span> 
-                        / Effective Hours: <span class="text-green-600">${effectiveHoursDisplay}</span>
-                    </p>
-                    <p class="text-sm font-medium ${remainingHours >= 0 ? 'text-primary' : 'text-red-500'} mb-3">
-                        <i class="fas fa-hourglass-half mr-1"></i> Remaining Time: ${this.hoursToHoursMinutesDisplay(Math.abs(remainingHours))} ${remainingHours >= 0 ? 'Available' : 'Overallocated'}
-                    </p>
-                    <div class="w-full bg-gray-200 rounded-full h-4 mb-4 shadow-inner">
-                        <div class="h-4 rounded-full transition-all duration-500" 
-                            style="width: ${progressPercent}%; background-color: ${progressPercent > 100 ? '#EF4444' : '#00A389'};">
+                        <div>
+                            <label for="task-location" class="block text-sm font-medium text-gray-700 mb-1">Location / Floor</label>
+                            <input type="text" id="task-location" class="w-full border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                        </div>
+                        
+                        <div class="sm:col-span-2">
+                            <label for="task-assigned-person" class="block text-sm font-medium text-gray-700 mb-1">Assigned Person</label>
+                            <input type="text" id="task-assigned-person" required class="w-full border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
                         </div>
                     </div>
-                `;
-
-                // Warning
-                hoursWarning.classList.toggle('hidden', totalAllocatedHours <= this.MAX_WORKING_HOURS);
-                
-                // Task List Rendering
-                listContainer.innerHTML = this.todayTasks.map((task, index) => {
-                    const isOverallocated = task.overallocated;
-                    const completionClass = task.isComplete ? 'opacity-70 line-through bg-green-50 border-green-300' : 'bg-white border-gray-200';
-                    const buttonClass = task.isComplete ? 'bg-gray-500 hover:bg-gray-600' : 'bg-primary hover:bg-opacity-90';
-                    const allocatedTimeDisplay = this.hoursToHoursMinutesDisplay(task.allocatedTime);
                     
-                    return `
-                        <div class="task-draggable card p-4 flex items-center justify-between ${completionClass} border-l-8 border-primary/50" 
-                            draggable="true" 
-                            data-task-id="${task.taskId}"
-                            data-index="${index}">
-                            
-                            <div class="flex-1 min-w-0">
-                                <h4 class="font-extrabold text-xl truncate text-gray-800"><i class="fas fa-grip-lines-vertical text-gray-400 mr-2 cursor-grab"></i> ${task.name}</h4>
-                                <p class="text-sm text-gray-600 font-medium mt-1">
-                                    <span class="px-2 py-1 rounded-lg bg-gray-100 font-semibold mr-2">${allocatedTimeDisplay}</span>
-                                    <i class="fas fa-clock text-primary mr-1"></i> 
-                                    <span class="font-bold text-primary">${task.slotStart} - ${task.slotEnd}</span>
-                                </p>
-                                ${isOverallocated ? '<p class="text-xs text-red-600 font-bold mt-1"><i class="fas fa-exclamation-triangle mr-1"></i> Pushes schedule beyond end time</p>' : ''}
-                            </div>
-                            
-                            <div class="flex space-x-2 ml-4">
-                                <button onclick="app.openTodayModal('${task.taskId}', '${task.name}', true)" 
-                                    class="text-sm py-2 px-3 rounded-xl bg-blue-500 text-white hover:bg-blue-600 shadow-md transition duration-150" title="Edit Allocated Time">
-                                    <i class="fas fa-pencil-alt"></i>
-                                </button>
-                                <button onclick="app.removeTodayTask('${task.taskId}')" 
-                                    class="text-sm py-2 px-3 rounded-xl bg-red-500 text-white hover:bg-red-600 shadow-md transition duration-150" title="Remove from Plan">
-                                    <i class="fas fa-times"></i>
-                                </button>
-                                <button onclick="app.markTodayTaskComplete('${task.taskId}')" 
-                                    class="text-white font-semibold py-2 px-3 rounded-xl shadow-md transition duration-150 ${buttonClass}" title="Mark Complete">
-                                    <i class="fas fa-check"></i> ${task.isComplete ? '' : 'Done'}
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                }).join('') || '<p class="text-gray-500 text-center py-8 card mx-4">No tasks planned for today. Add tasks from the Task Manager!</p>';
-                
-                this.setupDragAndDrop();
-                this.renderTasks(); 
-            },
+                    <div id="task-validation-message" class="text-danger mt-3 text-sm hidden"></div>
 
-            // --- Drag and Drop Logic ---
-            setupDragAndDrop() {
-                const container = document.getElementById('today-task-list');
-                let draggedItem = null;
+                    <div class="mt-6 flex justify-end space-x-3">
+                        <button type="button" id="close-task-modal-btn" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition duration-150">Cancel</button>
+                        <button type="submit" id="save-task-btn" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90 transition duration-150 shadow-md">Save Task</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 
-                // 1. Drag Start
-                container.ondragstart = (e) => {
-                    const target = e.target.closest('.task-draggable');
-                    if (target) {
-                        draggedItem = target;
-                        e.dataTransfer.effectAllowed = 'move';
-                        setTimeout(() => target.classList.add('dragging'), 0);
-                    }
-                };
-                
-                // 2. Drag Over
-                container.ondragover = (e) => {
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = 'move';
-                    const target = e.target.closest('.task-draggable');
+    <!-- Today's Planner Config Modal -->
+    <div id="today-config-modal" class="modal-backdrop hidden fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <!-- Added max-h-[90vh] and overflow-y-auto for mobile responsiveness -->
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm card-shadow max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <h2 class="text-2xl font-semibold text-gray-800 border-b pb-3 mb-4">Working Hours Setup</h2>
+                <form id="today-config-form">
                     
-                    // Highlight potential drop target
-                    document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
-                    if (target && target !== draggedItem) {
-                        target.classList.add('drag-over');
-                    }
-                };
-
-                // 3. Drag Leave
-                container.ondragleave = (e) => {
-                    const target = e.target.closest('.task-draggable');
-                    if (target) {
-                        target.classList.remove('drag-over');
-                    }
-                };
-
-                // 4. Drop
-                container.ondrop = (e) => {
-                    e.preventDefault();
-                    document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+                    <div class="mb-4">
+                        <label for="work-start" class="block text-sm font-medium text-gray-700 mb-1">Work Start Time</label>
+                        <input type="time" id="work-start" required class="w-full border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                    </div>
                     
-                    const target = e.target.closest('.task-draggable');
-                    if (draggedItem && target && draggedItem !== target) {
-                        const draggedIndex = parseInt(draggedItem.dataset.index);
-                        const targetIndex = parseInt(target.dataset.index);
-                        
-                        this.reorderTask(draggedIndex, targetIndex);
-                    }
-                };
+                    <div class="mb-4">
+                        <label for="work-end" class="block text-sm font-medium text-gray-700 mb-1">Work End Time</label>
+                        <input type="time" id="work-end" required class="w-full border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                    </div>
 
-                // 5. Drag End
-                container.ondragend = (e) => {
-                    e.target.classList.remove('dragging');
-                    draggedItem = null;
-                };
-            },
+                    <p class="text-sm text-gray-500 mb-4">
+                        <i class="fas fa-info-circle mr-1"></i> Lunch break (1:00 PM - 2:00 PM) is automatically deducted.
+                    </p>
 
-            reorderTask(fromIndex, toIndex) {
-                // Perform the reordering in the todayTasks array
-                const [movedTask] = this.todayTasks.splice(fromIndex, 1);
-                this.todayTasks.splice(toIndex, 0, movedTask);
-                
-                // Save and re-render to update time slots based on new order
-                this.saveData(); 
-            },
-            
-            // --- Other Planner Functions (mostly unchanged) ---
-            markTodayTaskComplete(taskId) {
-                const todayTask = this.todayTasks.find(t => t.taskId === taskId);
-                if (todayTask) {
-                    todayTask.isComplete = !todayTask.isComplete;
-                    const mainTask = this.tasks.find(t => t.id === taskId);
-                    if (mainTask) {
-                        if (todayTask.isComplete && mainTask.status !== 'Done') {
-                            mainTask.status = 'Done';
-                        } else if (!todayTask.isComplete && mainTask.status === 'Done') {
-                            mainTask.status = 'In Progress';
-                        }
-                    }
-                    this.saveData();
+                    <div class="mt-6 flex justify-end space-x-3">
+                        <button type="button" id="close-today-config-modal-btn" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition duration-150">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90 transition duration-150 shadow-md">Save Config</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Excel Import Modal -->
+    <div id="import-modal" class="modal-backdrop hidden fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <!-- Added max-h-[90vh] and overflow-y-auto for mobile responsiveness -->
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md card-shadow max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <h2 class="text-2xl font-semibold text-gray-800 border-b pb-3 mb-4">Import Tasks from Excel</h2>
+                <form id="import-form">
+                    
+                    <div class="mb-4">
+                        <label for="excel-file" class="block text-sm font-medium text-gray-700 mb-2">Upload XLSX/CSV File</label>
+                        <input type="file" id="excel-file" accept=".xlsx, .xls, .csv" required 
+                               class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20">
+                        <p class="text-xs text-gray-500 mt-2">Expected headers: Task Name, Description, Category, Priority, Start Date, End Date, Status, Location / Floor, Assigned Person.</p>
+                    </div>
+
+                    <div id="import-message" class="text-sm mt-3 text-info hidden"></div>
+
+                    <div class="mt-6 flex justify-end space-x-3">
+                        <button type="button" id="close-import-modal-btn" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition duration-150">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90 transition duration-150 shadow-md">Process Import</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Utility Message Box (Replaces alert/confirm) -->
+    <div id="message-box" class="modal-backdrop hidden fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm card-shadow p-6 text-center">
+            <p id="message-text" class="text-gray-700 mb-4"></p>
+            <button id="message-box-ok-btn" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90 transition duration-150 shadow-md">OK</button>
+        </div>
+    </div>
+
+<script>
+    // --- GLOBAL STATE AND CONFIGURATION ---
+    const APP_KEYS = {
+        tasks: 'constructionProjectTrackerTasks',
+        todayTasks: 'constructionProjectTrackerTodayTasks',
+        config: 'constructionProjectTrackerConfig',
+    };
+
+    let state = {
+        tasks: [],
+        todayTasks: [], // [{ taskId, durationMinutes }]
+        config: {
+            workStart: '08:00',
+            workEnd: '17:00'
+        },
+        activeTab: 'dashboard',
+        chartInstance: null,
+        taskFilters: {
+            category: 'All',
+            status: 'All',
+            priority: 'All',
+            assigned: '',
+            search: ''
+        }
+    };
+
+    // --- UTILITY FUNCTIONS ---
+
+    /** Shows a custom modal/message box instead of alert/confirm. */
+    const showMessageBox = (message, isError = false) => {
+        const modal = document.getElementById('message-box');
+        const messageText = document.getElementById('message-text');
+        const okBtn = document.getElementById('message-box-ok-btn');
+        
+        messageText.textContent = message;
+        messageText.className = isError ? 'text-danger mb-4' : 'text-gray-700 mb-4';
+        
+        okBtn.onclick = () => {
+            modal.classList.add('hidden');
+        };
+        modal.classList.remove('hidden');
+    };
+
+    /** Converts time string (HH:MM) to minutes from midnight. */
+    const timeToMinutes = (time) => {
+        if (!time) return 0;
+        const [h, m] = time.split(':').map(Number);
+        return h * 60 + m;
+    };
+
+    /** Converts minutes from midnight to time string (HH:MM). */
+    const minutesToTime = (minutes) => {
+        const h = Math.floor(minutes / 60) % 24;
+        const m = minutes % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    };
+
+    /** Converts Date object or YYYY-MM-DD string to user-friendly format (e.g., Nov 13, 2025). */
+    const formatDate = (dateString) => {
+        if (!dateString) return 'N/A';
+        return new Date(dateString).toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
+        });
+    };
+
+    /** Converts a SheetJS date number (days since 1900) to YYYY-MM-DD string. */
+    const excelDateToISO = (excelDate) => {
+        // Excel base date is 1899-12-30.
+        const date = new Date(Date.UTC(1899, 11, 30));
+        date.setUTCDate(date.getUTCDate() + excelDate);
+        return date.toISOString().split('T')[0];
+    };
+
+    /** Gets Tailwind color classes for priority strip and badges. */
+    const getPriorityColors = (priority) => {
+        switch (priority) {
+            case 'High': return { strip: 'bg-danger', badge: 'bg-danger/10 text-danger' };
+            case 'Medium': return { strip: 'bg-warning', badge: 'bg-warning/10 text-warning' };
+            case 'Low': return { strip: 'bg-info', badge: 'bg-info/10 text-info' };
+            default: return { strip: 'bg-gray-400', badge: 'bg-gray-400/10 text-gray-500' };
+        }
+    };
+    
+    /** Gets Tailwind color classes for status badges. */
+    const getStatusColors = (status) => {
+        switch (status) {
+            case 'To Do': return 'bg-gray-400/10 text-gray-600';
+            case 'In Progress': return 'bg-primary/10 text-primary';
+            case 'On Hold': return 'bg-warning/10 text-warning';
+            case 'Complete': return 'bg-success/10 text-success';
+            default: return 'bg-gray-400/10 text-gray-500';
+        }
+    };
+
+    // --- DATA PERSISTENCE (LOCAL STORAGE) ---
+
+    const loadData = () => {
+        try {
+            const tasks = localStorage.getItem(APP_KEYS.tasks);
+            if (tasks) {
+                state.tasks = JSON.parse(tasks);
+            }
+            const todayTasks = localStorage.getItem(APP_KEYS.todayTasks);
+            if (todayTasks) {
+                state.todayTasks = JSON.parse(todayTasks);
+            }
+            const config = localStorage.getItem(APP_KEYS.config);
+            if (config) {
+                state.config = { ...state.config, ...JSON.parse(config) };
+            }
+        } catch (e) {
+            console.error("Error loading data from localStorage:", e);
+        }
+    };
+
+    const saveData = () => {
+        try {
+            localStorage.setItem(APP_KEYS.tasks, JSON.stringify(state.tasks));
+            localStorage.setItem(APP_KEYS.todayTasks, JSON.stringify(state.todayTasks));
+            localStorage.setItem(APP_KEYS.config, JSON.stringify(state.config));
+        } catch (e) {
+            console.error("Error saving data to localStorage:", e);
+        }
+    };
+
+    // --- UI/MODAL HANDLERS ---
+
+    const getModal = (id) => document.getElementById(id);
+    const showModal = (id) => getModal(id)?.classList.remove('hidden');
+    const hideModal = (id) => getModal(id)?.classList.add('hidden');
+
+    const setupModalClosers = () => {
+        document.querySelectorAll('.modal-backdrop').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.add('hidden');
                 }
-            },
+            });
+        });
+        document.getElementById('close-task-modal-btn').addEventListener('click', () => hideModal('task-modal'));
+        document.getElementById('close-today-config-modal-btn').addEventListener('click', () => hideModal('today-config-modal'));
+        document.getElementById('close-import-modal-btn').addEventListener('click', () => hideModal('import-modal'));
+    };
 
-            clearTodayPlan() {
-                if (window.confirm("Are you sure you want to clear the entire plan for today?")) {
-                    this.todayTasks = [];
-                    this.saveData();
-                }
-            },
+    // --- TAB NAVIGATION ---
 
-            copyPlanToTomorrow() {
-                if (window.confirm("Are you sure you want to copy today's *uncompleted* tasks to tomorrow's plan?")) {
-                    this.todayTasks = this.todayTasks.filter(t => !t.isComplete).map(t => ({
-                        taskId: t.taskId,
-                        name: t.name,
-                        status: t.status,
-                        allocatedTime: t.allocatedTime,
-                        slotStart: '',
-                        slotEnd: '',
-                        isComplete: false
-                    }));
-                    alert("Uncompleted tasks copied to 'tomorrow's' plan. Rendered as today's plan now.");
-                    this.saveData();
-                }
-            },
-            
-            // --- 4. Excel Import / Export (SheetJS - unchanged) ---
-            exportToExcel() {
-                const exportData = this.tasks.map(task => {
-                    const todayEntry = this.todayTasks.find(tt => tt.taskId === task.id);
-                    const allocatedMinutes = todayEntry ? (todayEntry.allocatedTime * 60) : 'N/A';
-                    return {
-                        'Task Name': task.name,
-                        'Description': task.description,
-                        'Category': task.category,
-                        'Priority': task.priority,
-                        'Start Date': task.startDate,
-                        'End Date': task.endDate,
-                        'Status': task.status,
-                        'Floor': task.location,
-                        'Assigned Person': task.assignedPerson,
-                        'Allocated Minutes (Today)': allocatedMinutes,
-                    };
-                });
-                
-                if (exportData.length === 0) {
-                    alert("No tasks to export!");
-                    return;
-                }
+    const switchTab = (tabName) => {
+        state.activeTab = tabName;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('border-primary', 'text-primary');
+            btn.classList.add('text-gray-500');
+            if (btn.dataset.tab === tabName) {
+                btn.classList.add('border-primary', 'text-primary');
+                btn.classList.remove('text-gray-500');
+            }
+        });
+        renderAppContent();
+    };
 
-                const worksheet = XLSX.utils.json_to_sheet(exportData);
-                const workbook = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(workbook, worksheet, "Project Tasks");
-                
-                XLSX.writeFile(workbook, "Raj_Project_Tracker_Tasks.xlsx");
-            },
+    // --- TASK MANAGER MODULE LOGIC ---
 
-            importFromExcel() {
-                const fileInput = document.getElementById('excel-file-input');
-                const file = fileInput.files[0];
+    const openTaskModal = (taskId = null) => {
+        const modal = getModal('task-modal');
+        const form = document.getElementById('task-form');
+        const title = document.getElementById('task-modal-title');
+        const validationMsg = document.getElementById('task-validation-message');
+        validationMsg.classList.add('hidden');
+        form.reset();
 
-                if (!file) {
-                    alert("Please select a file first.");
-                    return;
-                }
+        if (taskId) {
+            title.textContent = 'Edit Existing Task';
+            const task = state.tasks.find(t => t.id === taskId);
+            if (task) {
+                document.getElementById('task-id').value = task.id;
+                document.getElementById('task-name').value = task.name;
+                document.getElementById('task-description').value = task.description;
+                document.getElementById('task-category').value = task.category;
+                document.getElementById('task-priority').value = task.priority;
+                document.getElementById('task-start-date').value = task.startDate;
+                document.getElementById('task-end-date').value = task.endDate;
+                document.getElementById('task-status').value = task.status;
+                document.getElementById('task-location').value = task.location;
+                document.getElementById('task-assigned-person').value = task.assignedPerson;
+            }
+        } else {
+            title.textContent = 'Add New Task';
+            document.getElementById('task-id').value = '';
+        }
+        showModal('task-modal');
+    };
 
-                const reader = new FileReader();
+    const handleTaskSubmit = (e) => {
+        e.preventDefault();
+        const taskId = document.getElementById('task-id').value;
+        const taskName = document.getElementById('task-name').value;
+        const startDate = document.getElementById('task-start-date').value;
+        const endDate = document.getElementById('task-end-date').value;
+        const validationMsg = document.getElementById('task-validation-message');
 
-                reader.onload = (e) => {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array' });
-                    const firstSheetName = workbook.SheetNames[0];
-                    const worksheet = workbook.Sheets[firstSheetName];
-                    
-                    const json = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-                    
-                    if (json.length < 2) {
-                        alert("The sheet appears to be empty.");
-                        return;
-                    }
+        // Validation: End date must be after or same as start date
+        if (new Date(endDate) < new Date(startDate)) {
+            validationMsg.textContent = 'Error: End date cannot be before the start date.';
+            validationMsg.classList.remove('hidden');
+            return;
+        }
 
-                    const headers = json[0].map(h => String(h).trim());
-                    const requiredHeaders = ['Task Name', 'Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Floor', 'Assigned Person'];
-                    const headerMapping = {};
-                    
-                    requiredHeaders.forEach(req => {
-                        const index = headers.findIndex(h => h.toLowerCase() === req.toLowerCase());
-                        if (index !== -1) {
-                            headerMapping[req] = index;
-                        }
-                    });
+        validationMsg.classList.add('hidden');
 
-                    if (Object.keys(headerMapping).length !== requiredHeaders.length) {
-                         alert(`Missing required headers. Please ensure the Excel file contains: ${requiredHeaders.join(', ')}`);
-                         return;
-                    }
-
-                    const newTasks = [];
-                    for (let i = 1; i < json.length; i++) {
-                        const row = json[i];
-                        if (!row || row.length === 0) continue;
-
-                        const formatDate = (dateValue) => {
-                            if (typeof dateValue === 'number') {
-                                const excelEpoch = new Date(Date.UTC(1899, 11, 30));
-                                const date = new Date(excelEpoch.getTime() + (dateValue * 24 * 60 * 60 * 1000));
-                                return date.toISOString().split('T')[0];
-                            }
-                            const date = new Date(dateValue);
-                            if (!isNaN(date)) {
-                                return date.toISOString().split('T')[0];
-                            }
-                            return '';
-                        };
-
-                        const task = {
-                            id: crypto.randomUUID(),
-                            name: String(row[headerMapping['Task Name']] || 'Untitled Task'),
-                            description: String(row[headerMapping['Description']] || ''),
-                            category: String(row[headerMapping['Category']] || 'General'),
-                            priority: String(row[headerMapping['Priority']] || 'Medium'),
-                            startDate: formatDate(row[headerMapping['Start Date']]),
-                            endDate: formatDate(row[headerMapping['End Date']]),
-                            status: String(row[headerMapping['Status']] || 'Pending'),
-                            location: String(row[headerMapping['Floor']] || ''),
-                            assignedPerson: String(row[headerMapping['Assigned Person']] || 'Unassigned'),
-                        };
-
-                        newTasks.push(task);
-                    }
-                    
-                    this.tasks.push(...newTasks);
-                    document.getElementById('import-modal').classList.add('hidden');
-                    this.saveData();
-                    alert(`${newTasks.length} tasks imported successfully!`);
-                };
-
-                reader.onerror = (error) => {
-                    console.error("File reading error:", error);
-                    alert("Error reading file.");
-                };
-
-                reader.readAsArrayBuffer(file);
-            },
+        const newTask = {
+            id: taskId || crypto.randomUUID(),
+            name: taskName,
+            description: document.getElementById('task-description').value,
+            category: document.getElementById('task-category').value,
+            priority: document.getElementById('task-priority').value,
+            startDate: startDate,
+            endDate: endDate,
+            status: document.getElementById('task-status').value,
+            location: document.getElementById('task-location').value,
+            assignedPerson: document.getElementById('task-assigned-person').value,
         };
 
-        // Initialize the application when the DOM is fully loaded
-        document.addEventListener('DOMContentLoaded', () => {
-            app.loadData();
-            app.initUI();
-            app.renderAll();
-            app.switchTab('dashboard'); // Default view
-        });
-    </script>
-</body>
+        if (taskId) {
+            // Edit existing task
+            const index = state.tasks.findIndex(t => t.id === taskId);
+            if (index !== -1) {
+                state.tasks[index] = newTask;
+            }
+        } else {
+            // Add new task
+            state.tasks.push(newTask);
+        }
 
+        saveData();
+        hideModal('task-modal');
+        renderAppContent(); // Re-render Task Manager and Dashboard
+    };
+
+    const deleteTask = (taskId) => {
+        state.tasks = state.tasks.filter(t => t.id !== taskId);
+        // Also remove from today's plan if it exists
+        state.todayTasks = state.todayTasks.filter(t => t.taskId !== taskId);
+        saveData();
+        renderAppContent();
+    };
+
+    const moveTaskToTodayPlan = (taskId) => {
+        const isPlanned = state.todayTasks.some(p => p.taskId === taskId);
+        
+        if (isPlanned) {
+            showMessageBox("This task is already added to today's plan.");
+            return;
+        }
+
+        // Add to todayTasks with a default of 60 minutes
+        state.todayTasks.push({ taskId: taskId, durationMinutes: 60 });
+        saveData();
+        
+        // Re-render the Task Manager to update the button status
+        if (state.activeTab === 'task-manager') {
+            renderTaskManager();
+        }
+        showMessageBox("Task added to Today's Plan with a default allocation of 60 minutes. Switch to Today's Plan to adjust the time!");
+    };
+
+    const renderTaskCard = (task) => {
+        const { strip, badge } = getPriorityColors(task.priority);
+        const statusClass = getStatusColors(task.status);
+        
+        // Check if the task is already planned for today
+        const isPlanned = state.todayTasks.some(p => p.taskId === task.id);
+        
+        const plannerButton = isPlanned
+            ? `<span class="text-sm text-success/80 flex items-center transition"><i class="fas fa-calendar-check mr-1"></i> Planned</span>`
+            : `<button onclick="moveTaskToTodayPlan('${task.id}')" class="text-sm text-accent hover:text-accent/80 transition flex items-center"><i class="fas fa-calendar-plus mr-1"></i> Plan Today</button>`;
+
+
+        return `
+            <div class="task-card bg-white rounded-xl shadow-lg overflow-hidden flex flex-col card-shadow transition duration-200">
+                <div class="${strip} h-2 w-full"></div>
+                <div class="p-4 flex-grow">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="font-bold text-lg text-gray-800 break-words">${task.name}</h3>
+                        <div class="flex space-x-2">
+                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${badge}">${task.priority}</span>
+                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${statusClass}">${task.status}</span>
+                        </div>
+                    </div>
+                    
+                    <p class="text-sm text-gray-600 mb-3 line-clamp-2">${task.description || 'No description provided.'}</p>
+                    
+                    <div class="grid grid-cols-2 gap-2 text-xs text-gray-500 mb-4">
+                        <div class="flex items-center"><i class="fas fa-layer-group mr-2 text-primary"></i> ${task.category}</div>
+                        <div class="flex items-center"><i class="fas fa-map-marker-alt mr-2 text-primary"></i> ${task.location || 'N/A'}</div>
+                        <div class="flex items-center"><i class="fas fa-calendar-alt mr-2 text-primary"></i> ${formatDate(task.startDate)}</div>
+                        <div class="flex items-center"><i class="fas fa-calendar-check mr-2 text-primary"></i> ${formatDate(task.endDate)}</div>
+                        <div class="col-span-2 flex items-center"><i class="fas fa-user-tie mr-2 text-primary"></i> Assigned: ${task.assignedPerson}</div>
+                    </div>
+
+                    <div class="flex justify-between items-center border-t pt-3">
+                        ${plannerButton}
+                        <div class="flex space-x-3">
+                            <button onclick="openTaskModal('${task.id}')" class="text-sm text-info hover:text-info/80 transition"><i class="fas fa-edit"></i> Edit</button>
+                            <button onclick="deleteTask('${task.id}')" class="text-sm text-danger hover:text-danger/80 transition"><i class="fas fa-trash-alt"></i> Delete</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    };
+
+    const applyTaskFilters = () => {
+        const { category, status, priority, assigned, search } = state.taskFilters;
+
+        return state.tasks.filter(task => {
+            const matchesCategory = category === 'All' || task.category === category;
+            const matchesStatus = status === 'All' || task.status === status;
+            const matchesPriority = priority === 'All' || task.priority === priority;
+            const matchesAssigned = assigned === '' || task.assignedPerson.toLowerCase().includes(assigned.toLowerCase());
+            const matchesSearch = search === '' || 
+                                  task.name.toLowerCase().includes(search.toLowerCase()) || 
+                                  task.description.toLowerCase().includes(search.toLowerCase());
+
+            return matchesCategory && matchesStatus && matchesPriority && matchesAssigned && matchesSearch;
+        });
+    };
+
+    const renderTaskManager = () => {
+        const filteredTasks = applyTaskFilters();
+        
+        // Task Manager HTML structure
+        const html = `
+            <div class="space-y-6">
+                <!-- Filter and Search Bar -->
+                <div class="bg-white p-6 rounded-xl shadow-lg card-shadow">
+                    <h2 class="text-xl font-semibold text-gray-700 mb-4 border-b pb-2">Task Filters</h2>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div>
+                            <label for="filter-category" class="block text-sm font-medium text-gray-700">Category</label>
+                            <select id="filter-category" class="filter-select w-full border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                                <option value="All">All Categories</option>
+                                ${[...new Set(state.tasks.map(t => t.category))].map(c => `<option value="${c}" ${c === state.taskFilters.category ? 'selected' : ''}>${c}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filter-status" class="block text-sm font-medium text-gray-700">Status</label>
+                            <select id="filter-status" class="filter-select w-full border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                                <option value="All">All Statuses</option>
+                                <option value="To Do" ${'To Do' === state.taskFilters.status ? 'selected' : ''}>To Do</option>
+                                <option value="In Progress" ${'In Progress' === state.taskFilters.status ? 'selected' : ''}>In Progress</option>
+                                <option value="On Hold" ${'On Hold' === state.taskFilters.status ? 'selected' : ''}>On Hold</option>
+                                <option value="Complete" ${'Complete' === state.taskFilters.status ? 'selected' : ''}>Complete</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filter-priority" class="block text-sm font-medium text-gray-700">Priority</label>
+                            <select id="filter-priority" class="filter-select w-full border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                                <option value="All">All Priorities</option>
+                                <option value="High" ${'High' === state.taskFilters.priority ? 'selected' : ''}>High</option>
+                                <option value="Medium" ${'Medium' === state.taskFilters.priority ? 'selected' : ''}>Medium</option>
+                                <option value="Low" ${'Low' === state.taskFilters.priority ? 'selected' : ''}>Low</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filter-assigned" class="block text-sm font-medium text-gray-700">Assigned Person</label>
+                            <input type="text" id="filter-assigned" value="${state.taskFilters.assigned}" placeholder="Name..." class="filter-input w-full border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Task List -->
+                <h2 class="text-2xl font-bold text-gray-800">Total Tasks: ${filteredTasks.length}</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="task-list">
+                    ${filteredTasks.length > 0 
+                        ? filteredTasks.map(renderTaskCard).join('')
+                        : '<div class="md:col-span-3 text-center py-10 bg-white rounded-xl shadow-lg text-gray-500">No tasks found matching your filters.</div>'
+                    }
+                </div>
+            </div>
+        `;
+
+        document.getElementById('app-content').innerHTML = html;
+
+        // Attach filter listeners
+        const updateFilters = () => {
+            state.taskFilters.category = document.getElementById('filter-category').value;
+            state.taskFilters.status = document.getElementById('filter-status').value;
+            state.taskFilters.priority = document.getElementById('filter-priority').value;
+            state.taskFilters.assigned = document.getElementById('filter-assigned').value;
+            state.taskFilters.search = document.getElementById('global-search').value;
+            renderTaskManager();
+        };
+
+        document.querySelectorAll('.filter-select, .filter-input').forEach(el => {
+            if (el.tagName === 'SELECT') {
+                el.onchange = updateFilters;
+            } else if (el.id === 'filter-assigned') {
+                el.oninput = updateFilters;
+            }
+        });
+
+        // Global search also triggers task manager re-render
+        document.getElementById('global-search').oninput = updateFilters;
+    };
+
+    // --- TODAY'S PLANNER MODULE LOGIC ---
+
+    const calculateEffectiveHours = () => {
+        const startMins = timeToMinutes(state.config.workStart);
+        const endMins = timeToMinutes(state.config.workEnd);
+        
+        let totalMins = endMins - startMins;
+
+        // Lunch: 1:00 PM (780 min) to 2:00 PM (840 min)
+        const lunchStartMins = 780;
+        const lunchEndMins = 840;
+        const lunchDurationMins = 60;
+
+        // Check for overlap with lunch break
+        const effectiveLunchDeduction = Math.max(0, 
+            Math.min(endMins, lunchEndMins) - Math.max(startMins, lunchStartMins)
+        );
+
+        // If the work schedule spans the lunch break, deduct up to 60 mins.
+        if (effectiveLunchDeduction > 0) {
+             totalMins -= Math.min(effectiveLunchDeduction, lunchDurationMins);
+        }
+        
+        return totalMins;
+    };
+
+    const handleConfigSubmit = (e) => {
+        e.preventDefault();
+        const start = document.getElementById('work-start').value;
+        const end = document.getElementById('work-end').value;
+
+        if (timeToMinutes(end) <= timeToMinutes(start)) {
+            showMessageBox("Error: Work end time must be after work start time.");
+            return;
+        }
+
+        state.config.workStart = start;
+        state.config.workEnd = end;
+        saveData();
+        hideModal('today-config-modal');
+        renderAppContent();
+    };
+
+    const renderTodayPlanner = () => {
+        const effectiveMins = calculateEffectiveHours();
+        const effectiveHours = (effectiveMins / 60).toFixed(1);
+        
+        // Combine task data with allocated minutes
+        const plannerTasks = state.todayTasks.map(plan => {
+            const task = state.tasks.find(t => t.id === plan.taskId);
+            return task ? { ...task, allocatedMinutes: plan.durationMinutes } : null;
+        }).filter(t => t !== null);
+
+        const totalAllocatedMins = plannerTasks.reduce((sum, task) => sum + task.allocatedMinutes, 0);
+        const remainingMins = effectiveMins - totalAllocatedMins;
+        const overAllocation = remainingMins < 0;
+        const progressPercentage = Math.min(100, (totalAllocatedMins / effectiveMins) * 100).toFixed(1);
+
+        const progressBg = overAllocation ? 'bg-danger' : 'bg-primary';
+
+        // Task Cards for Planning (Source pool - all tasks not yet on the plan)
+        const taskPool = state.tasks.filter(task => 
+            !state.todayTasks.some(plan => plan.taskId === task.id)
+        ).map(renderPlannerTaskCard).join('');
+
+        // Allocated Slots (Target)
+        const allocatedSlots = plannerTasks.map(renderAllocatedSlot).join('');
+
+        const html = `
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Task Pool (Drag Source) -->
+                <div class="lg:col-span-1 space-y-4">
+                    <div class="flex justify-between items-center bg-white p-4 rounded-xl shadow-lg card-shadow">
+                        <h2 class="text-xl font-semibold text-gray-700">Task Pool (Drag to Plan)</h2>
+                        <span class="text-sm text-gray-500">${state.tasks.length - plannerTasks.length} tasks</span>
+                    </div>
+                    <div id="task-pool" class="space-y-3 max-h-[80vh] overflow-y-auto pr-2">
+                        ${taskPool.length > 0 ? taskPool : '<div class="text-center py-8 text-gray-500 bg-white rounded-xl shadow-lg">All available tasks are on the plan!</div>'}
+                    </div>
+                </div>
+
+                <!-- Today's Plan (Drop Target) -->
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-shadow">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-2xl font-bold text-gray-800">Today's Plan</h2>
+                            <button onclick="showModal('today-config-modal')" class="text-sm text-primary hover:text-primary/80 transition"><i class="fas fa-cog mr-1"></i> Edit Hours</button>
+                        </div>
+                        
+                        <!-- Working Hours Summary -->
+                        <div class="flex justify-between text-sm text-gray-600 mb-4">
+                            <span><i class="fas fa-clock mr-1"></i> ${state.config.workStart} - ${state.config.workEnd}</span>
+                            <span><i class="fas fa-utensils mr-1"></i> Lunch Deducted: 1:00 PM - 2:00 PM</span>
+                            <span class="font-semibold text-primary">Effective Hours: ${effectiveHours} hrs (${effectiveMins} mins)</span>
+                        </div>
+
+                        <!-- Progress Bar and Allocation Summary -->
+                        <div class="mb-4">
+                            <div class="flex justify-between text-sm font-medium mb-1">
+                                <span class="text-gray-700">Total Allocation: ${totalAllocatedMins} mins</span>
+                                <span class="${overAllocation ? 'text-danger' : 'text-primary'}">${overAllocation ? 'Over' : 'Remaining'}: ${Math.abs(remainingMins)} mins</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-3">
+                                <div class="h-3 rounded-full ${progressBg} transition-all duration-500" style="width: ${progressPercentage}%;"></div>
+                            </div>
+                            ${overAllocation ? `<p class="text-danger text-sm mt-1"><i class="fas fa-exclamation-triangle mr-1"></i> Warning: Schedule is ${Math.abs(remainingMins)} minutes over-allocated!</p>` : ''}
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex space-x-3 border-t pt-4">
+                            <button onclick="clearTodayPlan()" class="px-3 py-1 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition text-sm"><i class="fas fa-times mr-1"></i> Clear Plan</button>
+                            <button onclick="copyToTomorrow()" class="px-3 py-1 bg-info text-white rounded-lg hover:bg-info/90 transition text-sm"><i class="fas fa-copy mr-1"></i> Copy to Tomorrow</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Allocated Task Slots -->
+                    <div id="planner-slots" class="space-y-4 p-4 min-h-[300px] border-2 border-dashed border-gray-300 rounded-xl bg-white transition duration-300">
+                        ${allocatedSlots.length > 0 ? allocatedSlots : '<p class="text-center py-10 text-gray-500">Drag tasks here to start planning!</p>'}
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('app-content').innerHTML = html;
+        setupPlannerDragAndDrop();
+    };
+
+    const renderPlannerTaskCard = (task) => {
+        const { strip, badge } = getPriorityColors(task.priority);
+        return `
+            <div id="task-pool-${task.id}" data-task-id="${task.id}" draggable="true" 
+                 class="task-card bg-white rounded-xl shadow-lg overflow-hidden flex cursor-grab card-shadow transition duration-200">
+                <div class="${strip} w-2"></div>
+                <div class="p-3 flex-grow">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-semibold text-gray-800 text-base line-clamp-1">${task.name}</h4>
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${badge}">${task.priority}</span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">${task.assignedPerson} | ${task.category}</p>
+                </div>
+            </div>
+        `;
+    };
+
+    const renderAllocatedSlot = (task) => {
+        const { strip } = getPriorityColors(task.priority);
+        return `
+            <div data-task-id="${task.id}" draggable="true" 
+                 class="task-card allocated-slot bg-gray-50 rounded-lg shadow-sm border border-gray-200 flex overflow-hidden cursor-move p-3 transition duration-200"
+                 ondragstart="handleDragStart(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+                <div class="${strip} w-2 mr-3"></div>
+                <div class="flex-grow">
+                    <h4 class="font-semibold text-gray-800 line-clamp-1">${task.name}</h4>
+                    <p class="text-xs text-gray-500 mt-1">${task.assignedPerson} | ${task.category}</p>
+                </div>
+                <div class="flex flex-col items-end space-y-1">
+                    <input type="number" data-task-id="${task.id}" value="${task.allocatedMinutes}" min="10" step="10" 
+                           class="w-20 text-center border-gray-300 rounded-lg text-sm p-1 focus:ring-accent focus:border-accent"
+                           onchange="updateAllocationMinutes(this.dataset.taskId, this.value)">
+                    <span class="text-xs text-gray-500">mins</span>
+                </div>
+                <button onclick="removeTaskFromPlan('${task.id}')" class="ml-3 text-danger hover:text-danger/80 transition self-center">
+                    <i class="fas fa-times-circle"></i>
+                </button>
+            </div>
+        `;
+    };
+    
+    const updateAllocationMinutes = (taskId, minutes) => {
+        const parsedMinutes = parseInt(minutes, 10);
+        if (isNaN(parsedMinutes) || parsedMinutes < 10) {
+            showMessageBox("Allocation must be a number greater than 10 minutes.");
+            renderTodayPlanner(); // Re-render to reset field
+            return;
+        }
+
+        const planIndex = state.todayTasks.findIndex(p => p.taskId === taskId);
+        if (planIndex !== -1) {
+            state.todayTasks[planIndex].durationMinutes = parsedMinutes;
+            saveData();
+            renderTodayPlanner();
+        }
+    };
+
+    const removeTaskFromPlan = (taskId) => {
+        state.todayTasks = state.todayTasks.filter(p => p.taskId !== taskId);
+        saveData();
+        renderTodayPlanner();
+    };
+
+    const clearTodayPlan = () => {
+        state.todayTasks = [];
+        saveData();
+        renderTodayPlanner();
+        showMessageBox("Today's plan has been cleared.");
+    };
+
+    const copyToTomorrow = () => {
+        const planCopy = state.todayTasks.map(p => ({ ...p, id: crypto.randomUUID() }));
+        state.todayTasks = planCopy;
+        saveData();
+        showMessageBox("Today's plan copied successfully! You can now edit the allocations.");
+    };
+
+    // --- DRAG AND DROP HANDLERS ---
+
+    let draggedElement = null;
+
+    const handleDragStart = (e) => {
+        draggedElement = e.target;
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', e.target.dataset.taskId);
+        setTimeout(() => draggedElement.classList.add('dragging'), 0);
+    };
+
+    const handleDragOver = (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+
+        const plannerSlots = document.getElementById('planner-slots');
+        if (plannerSlots && plannerSlots.contains(e.target)) {
+            // Logic for re-ordering within the drop area
+            const dropTarget = e.target.closest('.allocated-slot') || plannerSlots;
+
+            if (dropTarget.classList.contains('allocated-slot') && dropTarget !== draggedElement) {
+                const targetRect = dropTarget.getBoundingClientRect();
+                const centerY = targetRect.top + targetRect.height / 2;
+                
+                // Remove existing drag-over classes
+                document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+
+                if (e.clientY < centerY) {
+                    // Dropping before
+                    dropTarget.classList.add('drag-over-top');
+                } else {
+                    // Dropping after
+                    dropTarget.classList.add('drag-over-bottom');
+                }
+                
+                dropTarget.classList.add('drag-over');
+
+            } else if (dropTarget === plannerSlots && plannerSlots.children.length === 0) {
+                 plannerSlots.classList.add('drag-over');
+            }
+        }
+    };
+
+    const handleDragLeave = (e) => {
+        document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over', 'drag-over-top', 'drag-over-bottom'));
+    };
+
+    const handleDrop = (e) => {
+        e.preventDefault();
+        draggedElement.classList.remove('dragging');
+        handleDragLeave(e); // Clear styles
+
+        const taskId = e.dataTransfer.getData('text/plain');
+        const task = state.tasks.find(t => t.id === taskId);
+        
+        const isFromPool = document.getElementById('task-pool').contains(draggedElement);
+        const dropArea = document.getElementById('planner-slots');
+
+        // Logic 1: Dropping from pool to plan
+        if (isFromPool && dropArea.contains(e.target)) {
+            if (!state.todayTasks.some(p => p.taskId === taskId)) {
+                state.todayTasks.push({ taskId: taskId, durationMinutes: 60 }); // Default 60 mins
+            }
+        }
+
+        // Logic 2: Re-ordering allocated slots
+        if (dropArea.contains(e.target) && task) {
+            const dropTargetSlot = e.target.closest('.allocated-slot');
+            const currentIndex = state.todayTasks.findIndex(p => p.taskId === taskId);
+            
+            if (dropTargetSlot && dropTargetSlot !== draggedElement && currentIndex !== -1) {
+                const targetTaskId = dropTargetSlot.dataset.taskId;
+                const targetIndex = state.todayTasks.findIndex(p => p.taskId === targetTaskId);
+                const draggedPlan = state.todayTasks.splice(currentIndex, 1)[0];
+
+                // Determine insertion point
+                const targetRect = dropTargetSlot.getBoundingClientRect();
+                const centerY = targetRect.top + targetRect.height / 2;
+                
+                let insertionIndex = targetIndex;
+                if (e.clientY > centerY) {
+                    // Drop below target
+                    insertionIndex = targetIndex + 1;
+                }
+                
+                state.todayTasks.splice(insertionIndex, 0, draggedPlan);
+            }
+        }
+
+        saveData();
+        renderTodayPlanner();
+    };
+    
+    const setupPlannerDragAndDrop = () => {
+        document.querySelectorAll('#task-pool [draggable="true"]').forEach(el => {
+            el.ondragstart = handleDragStart;
+        });
+
+        const plannerSlots = document.getElementById('planner-slots');
+        if (plannerSlots) {
+            plannerSlots.ondragover = handleDragOver;
+            plannerSlots.ondragleave = handleDragLeave;
+            plannerSlots.ondrop = handleDrop;
+        }
+    };
+
+    // --- DASHBOARD MODULE LOGIC ---
+
+    const renderDashboard = () => {
+        const effectiveMins = calculateEffectiveHours();
+        const effectiveHours = (effectiveMins / 60).toFixed(1);
+
+        const totalTasks = state.tasks.length;
+        const completeTasks = state.tasks.filter(t => t.status === 'Complete').length;
+        const highPriority = state.tasks.filter(t => t.priority === 'High').length;
+        const totalAllocatedMins = state.todayTasks.reduce((sum, plan) => sum + plan.durationMinutes, 0);
+        const allocatedHours = (totalAllocatedMins / 60).toFixed(1);
+        const completionRate = totalTasks > 0 ? (completeTasks / totalTasks * 100).toFixed(1) : 0;
+
+        const summaryCards = [
+            { icon: 'fas fa-tasks', title: 'Total Tasks', value: totalTasks, color: 'text-primary', bg: 'bg-primary/10' },
+            { icon: 'fas fa-check-circle', title: 'Completion Rate', value: `${completionRate}%`, color: 'text-success', bg: 'bg-success/10' },
+            { icon: 'fas fa-exclamation-triangle', title: 'High Priority', value: highPriority, color: 'text-danger', bg: 'bg-danger/10' },
+            { icon: 'fas fa-hourglass-half', title: 'Allocated Hours Today', value: `${allocatedHours} hrs`, color: 'text-info', bg: 'bg-info/10' },
+        ];
+
+        const html = `
+            <div class="space-y-8">
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    ${summaryCards.map(card => `
+                        <div class="bg-white p-6 rounded-xl shadow-lg flex items-center justify-between card-shadow">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500">${card.title}</p>
+                                <p class="text-3xl font-bold mt-1 text-gray-800">${card.value}</p>
+                            </div>
+                            <div class="p-3 rounded-full ${card.bg}">
+                                <i class="${card.icon} text-2xl ${card.color}"></i>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Doughnut Chart (Tasks by Category) -->
+                    <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-lg card-shadow">
+                        <h2 class="text-xl font-semibold text-gray-700 mb-4">Tasks by Category</h2>
+                        <div class="h-80 flex items-center justify-center">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Working Day Info -->
+                    <div class="lg:col-span-1 bg-white p-6 rounded-xl shadow-lg card-shadow h-full">
+                        <h2 class="text-xl font-semibold text-gray-700 mb-4 border-b pb-2">Working Day Info</h2>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center text-gray-600">
+                                <span class="flex items-center"><i class="fas fa-play-circle mr-2 text-primary"></i> Work Start:</span>
+                                <span class="font-medium">${state.config.workStart}</span>
+                            </div>
+                            <div class="flex justify-between items-center text-gray-600">
+                                <span class="flex items-center"><i class="fas fa-utensils mr-2 text-primary"></i> Lunch Break:</span>
+                                <span class="font-medium">13:00 - 14:00</span>
+                            </div>
+                            <div class="flex justify-between items-center text-gray-600">
+                                <span class="flex items-center"><i class="fas fa-stop-circle mr-2 text-primary"></i> Work End:</span>
+                                <span class="font-medium">${state.config.workEnd}</span>
+                            </div>
+                            <div class="flex justify-between items-center text-lg pt-2 border-t mt-3 text-gray-800">
+                                <span class="flex items-center font-bold"><i class="fas fa-briefcase mr-2 text-primary"></i> Effective Hours:</span>
+                                <span class="font-bold text-primary">${effectiveHours} hrs</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.getElementById('app-content').innerHTML = html;
+        renderCategoryChart();
+    };
+
+    const renderCategoryChart = () => {
+        if (state.chartInstance) {
+            state.chartInstance.destroy();
+        }
+
+        const categoryCounts = state.tasks.reduce((acc, task) => {
+            acc[task.category] = (acc[task.category] || 0) + 1;
+            return acc;
+        }, {});
+
+        const labels = Object.keys(categoryCounts);
+        const data = Object.values(categoryCounts);
+
+        const defaultColors = [
+            '#00A389', '#FFD700', '#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#6366F1', '#EC4899', '#9CA3AF', '#4B5563'
+        ];
+        const backgroundColors = labels.map((_, i) => defaultColors[i % defaultColors.length]);
+        const hoverColors = backgroundColors.map(color => color + 'AA');
+
+        const ctx = document.getElementById('categoryChart')?.getContext('2d');
+        if (!ctx) return;
+
+        state.chartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: backgroundColors,
+                    hoverBackgroundColor: hoverColors,
+                    borderColor: '#fff',
+                    borderWidth: 2,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            font: { family: 'Poppins' }
+                        }
+                    },
+                    title: {
+                        display: false
+                    }
+                }
+            }
+        });
+    };
+    
+    // --- EXCEL I/O LOGIC (SheetJS) ---
+
+    const exportToExcel = () => {
+        const data = state.tasks.map(task => {
+            const allocatedPlan = state.todayTasks.find(p => p.taskId === task.id);
+            return {
+                'Task Name': task.name,
+                'Description': task.description,
+                'Category': task.category,
+                'Priority': task.priority,
+                'Start Date': task.startDate,
+                'End Date': task.endDate,
+                'Status': task.status,
+                'Location / Floor': task.location,
+                'Assigned Person': task.assignedPerson,
+                'Allocated Minutes (Today)': allocatedPlan ? allocatedPlan.durationMinutes : 0
+            };
+        });
+
+        if (data.length === 0) {
+            showMessageBox("No tasks to export!");
+            return;
+        }
+
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Project Tasks");
+        XLSX.writeFile(wb, "Construction_Project_Tracker.xlsx");
+    };
+
+    const importFromExcel = (e) => {
+        e.preventDefault();
+        const file = document.getElementById('excel-file').files[0];
+        const messageEl = document.getElementById('import-message');
+        messageEl.classList.add('hidden');
+        
+        if (!file) {
+            messageEl.textContent = 'Please select a file to import.';
+            messageEl.classList.remove('hidden', 'text-info');
+            messageEl.classList.add('text-danger');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const data = new Uint8Array(event.target.result);
+            const workbook = XLSX.read(data, { type: 'array', cellDates: true, dateNF: 'yyyy-mm-dd' });
+            const sheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[sheetName];
+            
+            // Convert sheet to JSON array
+            const json = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+            if (json.length < 2) {
+                showMessageBox("The Excel file is empty or malformed.");
+                return;
+            }
+
+            const headers = json[0].map(h => h.trim());
+            const rows = json.slice(1);
+            let importedCount = 0;
+            const newTasks = [];
+
+            const expectedHeaders = {
+                'Task Name': 'name',
+                'Description': 'description',
+                'Category': 'category',
+                'Priority': 'priority',
+                'Start Date': 'startDate',
+                'End Date': 'endDate',
+                'Status': 'status',
+                'Location / Floor': 'location',
+                'Assigned Person': 'assignedPerson'
+            };
+
+            rows.forEach(row => {
+                const taskData = {};
+                let isValid = true;
+
+                Object.keys(expectedHeaders).forEach(excelHeader => {
+                    const colIndex = headers.indexOf(excelHeader);
+                    if (colIndex !== -1) {
+                        let value = row[colIndex];
+                        const key = expectedHeaders[excelHeader];
+                        
+                        // Handle date conversion for Start/End Date
+                        if (key === 'startDate' || key === 'endDate') {
+                            if (typeof value === 'number') {
+                                value = excelDateToISO(value);
+                            } else if (value instanceof Date) {
+                                value = value.toISOString().split('T')[0];
+                            } else if (typeof value === 'string') {
+                                // Assume YYYY-MM-DD format if string
+                                value = value.split('T')[0];
+                            }
+                        }
+                        
+                        taskData[key] = value || '';
+                    } else if (expectedHeaders[excelHeader] === 'name') {
+                        // Task Name is mandatory for validation
+                        isValid = false;
+                    }
+                });
+
+                if (isValid && taskData.name) {
+                    newTasks.push({
+                        id: crypto.randomUUID(),
+                        ...taskData,
+                        status: taskData.status || 'To Do',
+                        priority: taskData.priority || 'Medium',
+                        category: taskData.category || 'Interior', // Use a default from the new list
+                        location: taskData.location || 'Site'
+                    });
+                    importedCount++;
+                }
+            });
+
+            state.tasks = [...state.tasks, ...newTasks];
+            saveData();
+            hideModal('import-modal');
+            showMessageBox(`Successfully imported ${importedCount} tasks!`);
+            renderAppContent();
+        };
+
+        reader.readAsArrayBuffer(file);
+    };
+
+
+    // --- APPLICATION RENDERER ---
+
+    const renderAppContent = () => {
+        document.getElementById('loading-overlay').classList.remove('hidden');
+        document.getElementById('task-modal').classList.add('hidden'); // Hide task modal if open
+        
+        switch (state.activeTab) {
+            case 'dashboard':
+                renderDashboard();
+                break;
+            case 'task-manager':
+                renderTaskManager();
+                break;
+            case 'today-planner':
+                renderTodayPlanner();
+                break;
+        }
+
+        // Delay to allow Chart.js/DOM manipulation to finish
+        setTimeout(() => {
+            document.getElementById('loading-overlay').classList.add('hidden');
+        }, 100);
+    };
+
+    // --- INITIALIZATION ---
+
+    const initApp = () => {
+        loadData();
+        
+        // Default data if storage is empty - UPDATED to use new categories
+        if (state.tasks.length === 0) {
+            state.tasks = [
+                { id: crypto.randomUUID(), name: "Pour Main Foundation Slab", description: "Coordinate with concrete supplier and inspection team to pour the main slab for Section A.", category: "Civil & Structure", priority: "High", startDate: "2025-11-15", endDate: "2025-11-15", status: "To Do", location: "Section A", assignedPerson: "Joe Smith" },
+                { id: crypto.randomUUID(), name: "Install Electrical Conduit", description: "Run all necessary electrical conduits for the first floor walls before drywall installation.", category: "Electrical", priority: "Medium", startDate: "2025-11-16", endDate: "2025-11-18", status: "In Progress", location: "First Floor", assignedPerson: "Electrical Team" },
+                { id: crypto.randomUUID(), name: "Drywall Taping & Mudding", description: "Apply and sand mud to all joints in Section B. Requires three coats.", category: "Interior", priority: "Medium", startDate: "2025-11-19", endDate: "2025-11-22", status: "Complete", location: "Section B", assignedPerson: "Drywall Crew" },
+                { id: crypto.randomUUID(), name: "Review and Approve HVAC Drawings", description: "Final review of the HVAC schematic diagrams before procurement.", category: "Drawings", priority: "Low", startDate: "2025-11-13", endDate: "2025-11-13", status: "To Do", location: "Office", assignedPerson: "Project Manager" }
+            ];
+            state.todayTasks = [
+                { taskId: state.tasks[0].id, durationMinutes: 180 },
+                { taskId: state.tasks[3].id, durationMinutes: 60 }
+            ];
+            saveData();
+        }
+
+        // Set up Event Listeners
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+        document.getElementById('add-task-float-btn').addEventListener('click', () => openTaskModal());
+        document.getElementById('task-form').addEventListener('submit', handleTaskSubmit);
+        document.getElementById('today-config-form').addEventListener('submit', handleConfigSubmit);
+        document.getElementById('import-excel-btn').addEventListener('click', () => showModal('import-modal'));
+        document.getElementById('export-excel-btn').addEventListener('click', exportToExcel);
+        document.getElementById('import-form').addEventListener('submit', importFromExcel);
+        document.getElementById('global-search').addEventListener('input', (e) => {
+            state.taskFilters.search = e.target.value;
+            // Only re-render task manager if it's the active tab
+            if (state.activeTab === 'task-manager') {
+                 renderTaskManager();
+            }
+        });
+        
+        setupModalClosers();
+        switchTab(state.activeTab); // Render initial view
+    };
+
+    window.onload = initApp;
+
+</script>
+</body>
 </html>
